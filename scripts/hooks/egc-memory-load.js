@@ -43,7 +43,7 @@ function readStateContent(filePath) {
 // stays out of what is injected, wherever the file ends.
 function withoutRetiredLine(content) {
   const lines = content.split('\n');
-  const firstSection = lines.findIndex(line => /^## /.test(line));
+  const firstSection = lines.findIndex(line => line.startsWith('## '));
   const headerEnd = firstSection === -1 ? lines.length : firstSection;
   return lines.filter((line, index) => index >= headerEnd || !line.startsWith('retired:')).join('\n');
 }

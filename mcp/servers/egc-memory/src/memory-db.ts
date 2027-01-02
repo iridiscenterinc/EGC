@@ -9,6 +9,7 @@ import { createSessionBusTables } from './session-bus';
 import { createWorkingMemoryTable, createWorkingMemoryExpiryIndex } from './working-memory';
 import { forkKeyOf, projectKeyOf } from './sync/records';
 import { SQLiteArbitrationQueue } from './write-queue';
+import { describeError } from './describe-error';
 
 let searchIndexReady = false;
 let lessonsSearchIndexReady = false;
@@ -460,7 +461,8 @@ export interface MigrationWaitOptions {
 function isBusyError(error: unknown): boolean {
   const failure = error as { code?: string; message?: string } | null;
   const code = typeof failure?.code === 'string' ? failure.code : '';
-  return code.startsWith('SQLITE_BUSY') || /SQLITE_BUSY|database is locked/.test(String(failure?.message ?? error ?? ''));
+  const message = typeof failure?.message === 'string' ? failure.message : describeError(error);
+  return code.startsWith('SQLITE_BUSY') || /SQLITE_BUSY|database is locked/.test(message);
 }
 
 // A run is tried again only while a whole retry step of the wait remains, and

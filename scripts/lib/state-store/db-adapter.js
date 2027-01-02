@@ -100,20 +100,21 @@ class Statement {
 // releases the lock. A read outside the lock reloads the file when it
 // changed, so a row another process committed is seen without reopening.
 class SqlJsDatabase {
+  _inTransaction = false;
+  _supportsWal = false;
+  _db = null;
+  _lockToken = null;
+  _dirty = false;
+  _pragmas = new Map();
+  _persistTimeout = null;
+  _initialPersistDone = false;
+  _lastMtimeMs = 0;
+  _lastIno = 0;
+
   constructor(sqlJs, dbPath, options = {}) {
     this._sqlJs = sqlJs;
     this._path = dbPath;
     this._lockTimeoutMs = options.lockTimeoutMs ?? DEFAULT_LOCK_TIMEOUT_MS;
-    this._inTransaction = false;
-    this._supportsWal = false;
-    this._db = null;
-    this._lockToken = null;
-    this._dirty = false;
-    this._pragmas = new Map();
-    this._persistTimeout = null;
-    this._initialPersistDone = false;
-    this._lastMtimeMs = 0;
-    this._lastIno = 0;
     this._loadFromDisk();
     if (this._isFileBacked()) {
       openAdapters.add(this);

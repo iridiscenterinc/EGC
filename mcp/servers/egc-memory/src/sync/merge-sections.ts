@@ -35,7 +35,7 @@ import type { RetiredMark, StateDocument, StateSections } from '../state-doc';
 
 type Side = { text: string; doc: StateDocument; time: number; marks: RetiredMark[] };
 
-const CORE_HEADINGS = SECTION_ORDER.map(heading => new RegExp(`^## ${heading}\\s*$`, 'm'));
+const CORE_HEADINGS = SECTION_ORDER.map(heading => new RegExp(String.raw`^## ${heading}\s*$`, 'm'));
 
 function side(content: string): Side {
   const doc = parseStateDocument(content);

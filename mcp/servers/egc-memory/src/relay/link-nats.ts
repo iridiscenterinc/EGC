@@ -2,6 +2,7 @@ import fs from 'node:fs';
 
 import type { ConnectionOptions } from '@nats-io/transport-node';
 
+import { describeError } from '../describe-error';
 import { teamTag } from './discovery';
 import type { CentralLink, LinkClose, LinkEvents, LinkOptions } from './link';
 import { BROADCAST, MESH_PROTOCOL_VERSION, isAddress, isBox, isHexId } from './protocol';
@@ -145,7 +146,7 @@ export function openNatsLink(options: NatsLinkOptions, events: LinkEvents): Cent
     // with the sealed presence of each machine.
     events.frame({ t: 'welcome', v: MESH_PROTOCOL_VERSION, online: [] });
   };
-  open().catch((error: unknown) => tellClosed({ kind: 'lost', reason: error instanceof Error ? error.message : String(error) }));
+  open().catch((error: unknown) => tellClosed({ kind: 'lost', reason: describeError(error) }));
   return {
     tellsPresence: false,
     send(to, id, box) {

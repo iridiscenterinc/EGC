@@ -108,7 +108,7 @@ function serversFromGoose(obj) {
   const found = {};
   const extensions = Array.isArray(obj.extensions) ? obj.extensions : [];
   for (const name of EGC_SERVER_NAMES) {
-    const entry = extensions.find(ext => ext && ext.name === name);
+    const entry = extensions.find(ext => ext?.name === name);
     if (!entry) continue;
     const transport = entry.transport && typeof entry.transport === 'object' ? entry.transport : {};
     found[name] = launchOf(transport.command, transport.args, transport.env);

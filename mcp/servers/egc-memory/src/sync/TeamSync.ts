@@ -18,6 +18,7 @@ import { ACL_WARNING, makePrivate } from './private-path';
 import { withTeamSyncLock } from './sync-lock';
 import { globalStateFilePath } from '../global-state';
 import { resolveHome } from '../home';
+import { describeError } from '../describe-error';
 
 // The integrity sidecar next to a state document is a per-machine value,
 // made with ~/.egc/integrity.key: it never travels, and a merged document
@@ -186,7 +187,7 @@ async function mergeTeamRecords(teamKey: Buffer, result: SyncResult): Promise<st
 // state documents still travel through the mesh while the lessons, the
 // decisions and the working memory wait for a machine with git.
 export function initFailureReason(err: unknown): string {
-  const message = err instanceof Error ? err.message : String(err);
+  const message = describeError(err);
   const first = message.split('\n').map(line => line.trim()).find(line => line.length > 0) ?? 'unknown error';
   if (/spawn git ENOENT/.test(first)) {
     return 'git is not installed on this machine, so the vault is not synced; the state documents still travel through the mesh, and the lessons, decisions and working memory wait for a machine with git';
@@ -552,7 +553,7 @@ async function pushSealedState(instance: SyncBackend, teamKey: Buffer, personalK
     const ledger: StagingLedger = { stagedBytes: 0 };
     for (const { tree, outcome } of merges) {
       const refusals: StagingRefusal[] = [];
-      stageTeamState(tree.local, tree.sync, teamKey, personalKey, new Set(outcome.unopened), refusals, DEFAULT_LIMITS, ledger);
+      stageTeamState(tree.local, tree.sync, teamKey, personalKey, { keep: new Set(outcome.unopened), refusals, limits: DEFAULT_LIMITS, ledger });
       for (const refusal of refusals) {
         result.warnings.push(`Not pushed: ${tree.label}/${refusal.path} ${refusal.reason}. Rewrite that document on this machine (update_state rewrites it) and sync again; the version pushed before, if any, stays on the remote.`);
       }
@@ -987,9 +988,23 @@ function sealDocuments(byPath: ReadonlyMap<string, string>, context: StageContex
   return staged;
 }
 
-// `ledger` carries the bytes already staged for the same push by another
-// tree; a caller that stages one tree alone starts a ledger of its own.
-export function stageTeamState(localStateDir: string, syncStateDir: string, teamKey: Buffer, personalKey: Buffer, keep: ReadonlySet<string> = new Set(), refusals: StagingRefusal[] = [], limits: StagingLimits = DEFAULT_LIMITS, ledger: StagingLedger = { stagedBytes: 0 }): number {
+// What a staging pass may be told beyond the two trees and the two keys:
+// `keep` names the paths left as they are, `refusals` collects what was not
+// staged and why, `limits` caps a document and a push, and `ledger` carries
+// the bytes already staged for the same push by another tree; a caller that
+// stages one tree alone starts a ledger of its own.
+export interface StageOptions {
+  keep?: ReadonlySet<string>;
+  refusals?: StagingRefusal[];
+  limits?: StagingLimits;
+  ledger?: StagingLedger;
+}
+
+export function stageTeamState(localStateDir: string, syncStateDir: string, teamKey: Buffer, personalKey: Buffer, options: StageOptions = {}): number {
+  const keep = options.keep ?? new Set<string>();
+  const refusals = options.refusals ?? [];
+  const limits = options.limits ?? DEFAULT_LIMITS;
+  const ledger = options.ledger ?? { stagedBytes: 0 };
   const linkedLocal = linkedDirectoryTowards(localStateDir);
   if (linkedLocal) throw new Error(`the local state tree is a link at ${linkedLocal} and is not staged`);
   const linkedSync = linkedDirectoryTowards(syncStateDir);

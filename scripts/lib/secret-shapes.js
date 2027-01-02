@@ -10,7 +10,7 @@
 // the memory server applies to what it writes. The name list is joined at
 // load, so adding a name is one line.
 const CREDENTIAL_NAMES = ['password', 'passwd', 'secret', 'token', 'api[_-]?key', 'access[_-]?token', 'private[_-]?key', 'client[_-]?secret'];
-const CREDENTIAL_ASSIGNMENT = new RegExp(`\\b(?:${CREDENTIAL_NAMES.join('|')})\\b\\s*[:=]\\s*`, 'gi');
+const CREDENTIAL_ASSIGNMENT = new RegExp(String.raw`\b(?:${CREDENTIAL_NAMES.join('|')})\b\s*[:=]\s*`, 'gi');
 const QUOTED_VALUE = /^"[^"\n]{8,}"|^'[^'\n]{8,}'/;
 const BARE_VALUE = /^[^\s"']{12,}/;
 

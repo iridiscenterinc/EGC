@@ -5,6 +5,7 @@ import multicastDns from 'multicast-dns';
 import type { DnsPacket, DnsRecord, RemoteInfo } from 'multicast-dns';
 
 import { teamKeyMarker } from '../sync/envelope';
+import { describeError } from '../describe-error';
 
 // The central announces itself on the home network by mDNS, as
 // _egc-mesh._tcp, with a short tag of the team's marker in its TXT record:
@@ -75,7 +76,7 @@ export interface Announcement {
 }
 
 function asError(error: unknown): Error {
-  return error instanceof Error ? error : new Error(String(error));
+  return error instanceof Error ? error : new Error(describeError(error));
 }
 
 function sameName(left: string, right: string): boolean {
@@ -136,9 +137,8 @@ function textOf(record: DnsRecord | undefined): Record<string, string> {
   for (const part of parts) {
     // A TXT record is a list of strings, as bytes or decoded; anything else
     // in its place is not a pair.
-    const bytes = Buffer.isBuffer(part) ? part : null;
     let text: string | null = null;
-    if (bytes) text = bytes.toString('utf8');
+    if (Buffer.isBuffer(part)) text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(part);
     else if (typeof part === 'string') text = part;
     if (text === null) continue;
     const equals = text.indexOf('=');

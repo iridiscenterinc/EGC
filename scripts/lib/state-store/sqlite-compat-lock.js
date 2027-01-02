@@ -12,10 +12,8 @@ const crypto = require('node:crypto');
 const os = require('node:os');
 
 class InProcessMutex {
-  constructor() {
-    this._queue = [];
-    this._locked = false;
-  }
+  _queue = [];
+  _locked = false;
 
   async acquire() {
     if (!this._locked) {

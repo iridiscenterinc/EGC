@@ -67,8 +67,7 @@ function showStatus() {
   ];
   if (config) {
     const live = isLiveStatus(status);
-    lines.push(`Bridge:  ${describeBridge(status, live, config.central)}`);
-    lines.push(`Online:  ${describeOnline(status, live)}`);
+    lines.push(`Bridge:  ${describeBridge(status, live, config.central)}`, `Online:  ${describeOnline(status, live)}`);
     if (live && status.connected !== true && status.central === config.central) lines.push(`Memory:  ${describeMemoryWithoutCentral()}`);
     if (config.authFile) lines.push(`Auth:    ${config.authFile}`);
   }
@@ -125,25 +124,27 @@ async function findCentrals() {
 }
 
 // `connect [<address>] [--auth <file>]`: the address, and the credentials
-// file of this machine on a NATS server, when the address is one.
+// file of this machine on a NATS server, when the address is one; `error`
+// names what was wrong with the arguments, and is null when nothing was.
 function parseConnectArgs(args) {
   let address = null;
   let authFile = null;
+  const refused = message => ({ address: null, authFile: null, error: message });
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === '--auth') {
       const value = args[i + 1];
-      if (!value || value.startsWith('--')) return '--auth takes the path of a credentials file.';
+      if (!value || value.startsWith('--')) return refused('--auth takes the path of a credentials file.');
       authFile = value;
       i += 1;
     } else if (args[i].startsWith('--')) {
-      return `Unknown option ${args[i]}.`;
+      return refused(`Unknown option ${args[i]}.`);
     } else if (address === null) {
       address = args[i];
     } else {
-      return 'connect takes one address.';
+      return refused('connect takes one address.');
     }
   }
-  return { address, authFile };
+  return { address, authFile, error: null };
 }
 
 // With no address given, the central of the team on the local network, when
@@ -187,8 +188,8 @@ async function connectCentral(args) {
     return;
   }
   const parsed = parseConnectArgs(args);
-  if (typeof parsed === 'string') {
-    process.stderr.write(`${parsed}\n${USAGE}\n`);
+  if (parsed.error) {
+    process.stderr.write(`${parsed.error}\n${USAGE}\n`);
     process.exitCode = 2;
     return;
   }

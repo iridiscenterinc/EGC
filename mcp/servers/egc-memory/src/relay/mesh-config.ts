@@ -101,13 +101,14 @@ export interface WriteMeshConfigOptions {
 
 function keptAuthFile(home: string, central: string): string | null {
   const current = readMeshConfig(home);
-  return current && current.central === central ? current.authFile : null;
+  return current?.central === central ? current.authFile : null;
 }
 
 export function writeMeshConfig(central: string, home: string = resolveHome(), options: WriteMeshConfigOptions = {}): MeshConfig {
   const normalized = normalizeCentralAddress(central);
   if (!normalized) throw new Error(`Not an address of a mesh central: ${central}. Give a host and a port, such as 192.168.1.50:47470, a ws:// or wss:// URL of the central, or a nats:// or tls:// URL of your NATS server, without a user name or a password in it.`);
-  const requested = options.authFile === undefined ? keptAuthFile(home, normalized) : options.authFile;
+  // null forgets the file kept for this central; undefined, given or left out, keeps it.
+  const requested = options.authFile === null ? null : (options.authFile ?? keptAuthFile(home, normalized));
   const authFile = requested ? path.resolve(requested) : null;
   if (authFile && centralKind(normalized) !== 'nats') throw new Error('A credentials file (--auth) goes with the address of a NATS server (nats:// or tls://); the central of egc mesh serve takes the team key alone.');
   if (authFile && !isRegularFile(authFile)) throw new Error(`The credentials file ${authFile} does not exist or is not a regular file.`);

@@ -24,12 +24,12 @@ const CONFIG_FILE = path.join('.opencode', 'opencode.json');
 // A BOM before the first dashes and a frontmatter that ends at the end of the
 // file are both frontmatter: without this the YAML would become the prompt.
 // The BOM is spelt by its code: an escape for it does not survive every editor.
-const BOM = String.fromCharCode(0xFEFF);
-const FRONTMATTER = new RegExp(`^${BOM}?---\\r?\\n[\\s\\S]*?\\r?\\n---(?:\\r?\\n|$)`);
+const BOM = String.fromCodePoint(0xFEFF);
+const FRONTMATTER = new RegExp(String.raw`^${BOM}?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)`);
 
 function agentPromptBody(markdown) {
   const body = markdown.replace(FRONTMATTER, '');
-  return `${body.replace(/\r\n/g, '\n').trim()}\n`;
+  return `${body.replaceAll('\r\n', '\n').trim()}\n`;
 }
 
 function agentNames(root) {
@@ -55,7 +55,7 @@ function expectedPrompts(root) {
 // A checkout that converts line endings (git autocrlf on Windows) hands the
 // prompt back with CRLF; the comparison is on the text, not on the endings.
 function readPrompt(file) {
-  return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  return fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 }
 
 /** What differs between the prompts on disk and the agent definitions. */

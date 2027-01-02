@@ -5,6 +5,7 @@ import os from 'node:os';
 import { Bonjour } from 'bonjour-service';
 import type { Service } from 'bonjour-service';
 
+import { describeError } from '../describe-error';
 import type { SyncConfig } from '../sync/SyncBackend';
 import { TEAM_CONFIG_PATH, writeTeamConfig } from '../sync/TeamSync';
 import { answerOneShotQuestions, askAgain, askAgainInterval, oneShotSearch, pickAddress } from './discovery';
@@ -310,7 +311,7 @@ export async function invite(options: InviteOptions): Promise<PairOutcome> {
       return null;
     };
     const deadline = setTimeout(() => resolve(refused('no machine joined in time')), timeoutMs);
-    const failed = (error: unknown): void => resolve(refused(error instanceof Error ? error.message : String(error)));
+    const failed = (error: unknown): void => resolve(refused(describeError(error)));
     // The invitation goes to the first connection that says hello in time;
     // one that only holds the socket is dropped, and the next may come.
     const admit = async (wire: Wire, localAddress: string): Promise<void> => {
@@ -413,7 +414,9 @@ export async function discoverInvitations(timeoutMs: number = PAIR_DISCOVERY_MS,
   const consider = (service: Service | AnsweredService): void => {
     // Only an invitation of this protocol version: a stale announcement of
     // another version is not an invitation this machine can take.
-    const version = (service.txt as Record<string, unknown> | undefined)?.v;
+    const raw = (service.txt as Record<string, unknown> | undefined)?.v;
+    const version = Buffer.isBuffer(raw) ? new TextDecoder('utf-8', { ignoreBOM: true }).decode(raw) : raw;
+    if (typeof version !== 'string' && typeof version !== 'number') return;
     if (String(version) !== String(PAIR_PROTOCOL_VERSION)) return;
     const host = pickAddress(service);
     if (!host || !Number.isInteger(service.port) || service.port < 1) return;

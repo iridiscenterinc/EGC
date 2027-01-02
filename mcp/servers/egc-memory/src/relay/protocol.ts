@@ -93,7 +93,7 @@ export function isAddress(value: unknown): value is string {
 // another version, an unknown type, a field of the wrong shape.
 export function parseMachineFrame(raw: string): MachineFrame | null {
   const frame = parseObject(raw);
-  if (!frame || frame.v !== MESH_PROTOCOL_VERSION) return null;
+  if (frame?.v !== MESH_PROTOCOL_VERSION) return null;
   if (frame.t === 'hello' && isHexId(frame.machine) && typeof frame.proof === 'string' && PROOF_RE.test(frame.proof)) {
     return { t: 'hello', v: MESH_PROTOCOL_VERSION, machine: frame.machine, proof: frame.proof };
   }
@@ -110,7 +110,7 @@ function isHexIdList(value: unknown): value is string[] {
 // A frame from the central, or null for anything the protocol does not define.
 export function parseHubFrame(raw: string): HubFrame | null {
   const frame = parseObject(raw);
-  if (!frame || frame.v !== MESH_PROTOCOL_VERSION) return null;
+  if (frame?.v !== MESH_PROTOCOL_VERSION) return null;
   const v = MESH_PROTOCOL_VERSION;
   switch (frame.t) {
     case 'challenge':

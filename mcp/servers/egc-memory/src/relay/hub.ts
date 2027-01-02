@@ -193,7 +193,7 @@ class Central {
       if (fresh.length === 0) this.pending.delete(target);
       else this.pending.set(target, fresh);
     }
-    for (const machine of [...this.lastSeen.keys()]) {
+    for (const machine of this.lastSeen.keys()) {
       if (!this.isKnown(machine)) this.lastSeen.delete(machine);
     }
   }

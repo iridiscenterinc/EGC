@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { InitOptions, SyncBackend, SyncConfig, SyncStatus } from './SyncBackend';
 import { GIT_ENVIRONMENT_KEYS, gitEnvironment } from './git-env';
 import { resolveHome } from '../home';
+import { describeError } from '../describe-error';
 
 // The checkout lives under the home the rest of the server resolves, so the
 // state it syncs is the state update_state writes, on Windows too.
@@ -12,7 +13,7 @@ const SYNC_STATE_DIR = path.join(resolveHome(), '.egc', 'team-sync');
 
 // The first line git gave for a failure, without the "fatal:" prefix.
 function gitReason(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = describeError(error);
   const line = message.split('\n').map(part => part.trim()).find(part => part.length > 0) ?? 'unknown error';
   return line.replace(/^fatal:\s*/, '');
 }
@@ -20,7 +21,7 @@ function gitReason(error: unknown): string {
 // The same remote with or without a trailing slash; on Windows, where a
 // local path is spelled with either slash, with either slash too.
 function sameRemoteUrl(a: string, b: string): boolean {
-  const normalize = (url: string) => (process.platform === 'win32' ? url.replace(/\\/g, '/') : url).replace(/\/$/, '');
+  const normalize = (url: string) => (process.platform === 'win32' ? url.replaceAll('\\', '/') : url).replace(/\/$/, '');
   return normalize(a) === normalize(b);
 }
 
@@ -36,7 +37,7 @@ function describeFollowed(remotes: RemoteWithRefs[], origin: RemoteWithRefs | un
 // mark alone is not read, since it also stands for refusals that are no
 // race (a reference git cannot lock, a shallow update).
 export function isPushRace(error: unknown): boolean {
-  return /non-fast-forward|fetch first|stale info/i.test(error instanceof Error ? error.message : String(error));
+  return /non-fast-forward|fetch first|stale info/i.test(describeError(error));
 }
 
 // A push another machine won: not a failure of this machine, the next pull

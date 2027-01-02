@@ -183,7 +183,7 @@ function planImport(opts, target, imported) {
   // the document. A memory without the line never takes the label of a
   // machine that did not write it.
   const header = {
-    author: (current && current.header.author) || imported.header.author || os.userInfo().username,
+    author: current?.header.author || imported.header.author || os.userInfo().username,
     machine: current ? (current.header.machine || null) : (imported.header.machine || null),
     retired,
   };
@@ -215,7 +215,7 @@ function renderDocument(target, header, sections, now) {
 function changeSummary(before, after) {
   const summary = {};
   for (const heading of new Set([...SECTIONS, ...Object.keys(after)])) {
-    summary[heading] = { before: (before && before[heading] ? before[heading] : []).length, after: (after[heading] || []).length };
+    summary[heading] = { before: (before?.[heading] || []).length, after: (after[heading] || []).length };
   }
   return summary;
 }

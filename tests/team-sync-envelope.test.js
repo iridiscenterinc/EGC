@@ -202,7 +202,7 @@ async function runTests() {
       encryption.writeStateFile(path.join(refusedLocal, 'proj', 'token.md'), doc('2026-09-01T12:00:00.000Z', 'the token ghp_' + 'a'.repeat(36) + ' is in the notes'), personalKey);
       encryption.writeStateFile(path.join(refusedLocal, 'proj', 'huge.md'), doc('2026-09-01T12:00:00.000Z', 'x'.repeat(300 * 1024)), personalKey);
       const refusals = [];
-      const count = teamSync.stageTeamState(refusedLocal, refusedStaged, teamKey, personalKey, new Set(), refusals);
+      const count = teamSync.stageTeamState(refusedLocal, refusedStaged, teamKey, personalKey, { refusals });
       assert.strictEqual(count, 1, 'only the clean document is staged');
       assert.ok(fs.existsSync(path.join(refusedStaged, 'proj', 'clean.md')), 'the clean document leaves');
       for (const name of ['key.md', 'token.md', 'huge.md']) {
@@ -214,10 +214,10 @@ async function runTests() {
       assert.match(byPath['proj/huge.md'], /bytes, above the/);
       assert.strictEqual(teamSync.secretShapeIn('a token budget of 15000 and secret scanning 0'), null, 'plain prose about tokens is not a secret');
       const capped = [];
-      teamSync.stageTeamState(refusedLocal, path.join(dir, 'capped-staged'), teamKey, personalKey, new Set(), capped, { documentBytes: 1024 * 1024, pushBytes: 100 });
+      teamSync.stageTeamState(refusedLocal, path.join(dir, 'capped-staged'), teamKey, personalKey, { refusals: capped, limits: { documentBytes: 1024 * 1024, pushBytes: 100 } });
       assert.ok(capped.some(entry => /past the 100 bytes one push may carry/.test(entry.reason)), `a push at its cap refuses what is left: ${JSON.stringify(capped)}`);
       const again = [];
-      const second = teamSync.stageTeamState(refusedLocal, refusedStaged, teamKey, personalKey, new Set(), again, { documentBytes: 1024 * 1024, pushBytes: 10 });
+      const second = teamSync.stageTeamState(refusedLocal, refusedStaged, teamKey, personalKey, { refusals: again, limits: { documentBytes: 1024 * 1024, pushBytes: 10 } });
       assert.strictEqual(second, 1, 'the clean document, on the remote as it is, is counted and costs the push nothing');
       assert.ok(!again.some(entry => /clean\.md/.test(entry.path)), `a document already sealed is never refused by the cap: ${JSON.stringify(again)}`);
       assert.strictEqual(teamSync.secretShapeIn('ASIA' + 'A'.repeat(16) + ' is a temporary key'), 'an AWS access key id', 'temporary AWS keys are refused too');
@@ -231,7 +231,7 @@ async function runTests() {
       fs.mkdirSync(path.join(keptDir, 'proj'), { recursive: true });
       const foreign = envelope.sealEnvelope(doc('2026-09-05T12:00:00.000Z', 'another team'), otherKey, 'proj/newer.md');
       fs.writeFileSync(path.join(keptDir, 'proj', 'newer.md'), foreign);
-      const count = teamSync.stageTeamState(localDir, keptDir, teamKey, personalKey, new Set([path.join('proj', 'newer.md')]));
+      const count = teamSync.stageTeamState(localDir, keptDir, teamKey, personalKey, { keep: new Set([path.join('proj', 'newer.md')]) });
       assert.strictEqual(count, 3, 'the kept path is not staged, the other three are');
       assert.strictEqual(fs.readFileSync(path.join(keptDir, 'proj', 'newer.md'), 'utf8'), foreign, 'the envelope this key cannot open is byte for byte what it was');
       assert.ok(fs.existsSync(path.join(keptDir, 'proj', 'older.md')), 'the other paths are staged as usual');

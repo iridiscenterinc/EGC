@@ -284,7 +284,7 @@ function resolveRepoRootForRecords(records, requestedRepoRoot, results) {
 // A shim that could not be rewritten is an error of the run: egc auto-update
 // exits 1 for it as for a target that failed to reinstall.
 function shimErrorCount(crusherShim) {
-  return crusherShim && crusherShim.state === 'error' ? 1 : 0;
+  return crusherShim?.state === 'error' ? 1 : 0;
 }
 
 // The shim in ~/.egc/bin is pinned to the EGC version that wrote it. Once the

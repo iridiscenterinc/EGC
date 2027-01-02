@@ -106,7 +106,7 @@ function extraHeadings(sections) {
 function keptIncoming(entries, newest, documentTime) {
   return entries.filter(entry => {
     const mark = newest.get(entryHash(entry));
-    return !(mark && mark.kind === 'retired' && Date.parse(mark.at) > documentTime);
+    return !(mark?.kind === 'retired' && Date.parse(mark.at) > documentTime);
   });
 }
 
@@ -122,7 +122,7 @@ function keptIncoming(entries, newest, documentTime) {
  */
 function mergeDocuments({ current, imported, mode, now }) {
   const have = current ? current.sections : {};
-  const marks = [...parseRetired(current && current.header.retired), ...parseRetired(imported.header.retired)];
+  const marks = [...parseRetired(current?.header.retired), ...parseRetired(imported.header.retired)];
   const nowTime = Date.parse(now);
   const window = Number.isNaN(nowTime) ? Number.NEGATIVE_INFINITY : nowTime - RETIRED_TTL_MS;
   const newest = newestMarks(marks.filter(mark => Date.parse(mark.at) >= window));

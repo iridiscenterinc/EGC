@@ -165,7 +165,7 @@ export class BridgeLock {
   renew(): boolean {
     try {
       const current = readLock(this.file);
-      if (!current || current.token !== this.token) return false;
+      if (current?.token !== this.token) return false;
       writePrivateJson(this.file, { ...current, heartbeatAt: new Date(this.now()).toISOString() });
       return readLock(this.file)?.token === this.token;
     } catch {

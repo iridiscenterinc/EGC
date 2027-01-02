@@ -52,18 +52,19 @@ function isNativeLoadFailure(error) {
 }
 
 class WasmDatabase {
+  persistTimer = null;
+  closed = false;
+  _inTransaction = false;
+  _txToken = null;
+  _lastMtimeMs = 0;
+  _lastIno = 0;
+
   constructor(db, filename, SQL, options = {}) {
     this.db = db;
     this.filename = filename;
     this.SQL = SQL || null;
     this.options = options;
     this.lockTimeoutMs = options.lockTimeoutMs ?? 15000;
-    this.persistTimer = null;
-    this.closed = false;
-    this._inTransaction = false;
-    this._txToken = null;
-    this._lastMtimeMs = 0;
-    this._lastIno = 0;
     // The identity of the bytes `db` was built from, when the caller read
     // them through readFileWithIdentity; a stat of the path would otherwise
     // be taken now, after the read, with the window described there.

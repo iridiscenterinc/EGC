@@ -38,8 +38,8 @@ function serveCommand(args, node = process.execPath, script = EGC_SCRIPT) {
 // A word of ExecStart: % is a specifier to systemd, so it is doubled; a word
 // with anything else unusual goes in quotes.
 function systemdQuote(word) {
-  const escaped = word.replace(/%/g, '%%');
-  return /^[A-Za-z0-9_./:=@%-]+$/.test(escaped) ? escaped : `"${escaped.replace(/(["\\])/g, '\\$1')}"`;
+  const escaped = word.replaceAll('%', '%%');
+  return /^[A-Za-z0-9_./:=@%-]+$/.test(escaped) ? escaped : `"${escaped.replace(/(["\\])/g, String.raw`\$1`)}"`;
 }
 
 function systemdUnit(command) {
@@ -61,7 +61,7 @@ function systemdUnit(command) {
 }
 
 function xmlEscape(text) {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
 function launchdPlist(command, home) {
